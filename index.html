@@ -257,6 +257,21 @@
         cursor: pointer;
     }
     .item-equip-btn.unequip { background: #ffb3b3; }
+
+    /* 동물 */
+    .pet-spawn {
+        position: fixed;
+        font-size: 48px;
+        cursor: pointer;
+        z-index: 500;
+        animation: petBounce 0.6s ease infinite alternate;
+        user-select: none;
+        filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+    }
+    @keyframes petBounce {
+        from { transform: translateY(0) rotate(-5deg); }
+        to   { transform: translateY(-10px) rotate(5deg); }
+    }
     </style>
 </head>
 <body>
@@ -335,7 +350,10 @@
         <!-- 효과음 탭 -->
         <div id="panel-sound-content" style="display:none;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
-                <span onclick="toggleMute()" style="cursor:pointer; font-size:20px;">🔊</span>
+                <div onclick="toggleMute()" id="mute-btn" style="cursor:pointer; font-size:20px; position:relative; width:28px; height:28px; display:flex; align-items:center; justify-content:center;">
+                    <span id="mute-icon">🔊</span>
+                    <span id="mute-slash" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; font-size:22px; display:none; align-items:center; justify-content:center; color:red; font-weight:bold;">🚫</span>
+                </div>
                 <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5"
                     style="flex:1; accent-color:#ff6b6b;"
                     oninput="setVolume(this.value)">
@@ -370,7 +388,7 @@
     </div>
     <!-- 게임 화면 -->
     <div id="game-screen">
-        <h1 class="game-title">🏫 대학 터치 배틀!</h1>
+        <h1 class="game-title" onclick="onTitleClick()" style="cursor:pointer;">🏫 대학 터치 배틀!</h1>
         <div class="top-bar">
             <span class="user-info" id="user-info">👤 닉네임</span>
             <button class="btn-logout" onclick="doLogout()">로그아웃</button>
@@ -495,16 +513,20 @@
         })();
 
         const ITEMS = [
-            { id: "sprout", emoji: "🌱", name: "새싹의 손", grade: "일반", desc: "10터치당 +1 자동 추가", condition: "총합 10번 달성" },
-            { id: "lightning", emoji: "⚡", name: "번개손", grade: "일반", desc: "피버 발동 확률 +2%", condition: "총합 100번 달성" },
-            { id: "fire", emoji: "🔥", name: "불꽃 의지", grade: "희귀", desc: "피버 지속시간 +2초", condition: "총합 1,000번 달성" },
-            { id: "explorer", emoji: "🗺️", name: "대학 탐험가", grade: "희귀", desc: "대학 변경 시 첫 10번 2배", condition: "모든 대학교 1번씩 터치" },
-            { id: "focus", emoji: "💫", name: "집중력", grade: "희귀", desc: "피버 배수 x3으로 증가", condition: "총합 10,000번 달성" },
-            { id: "robot", emoji: "🤖", name: "자동손", grade: "희귀", desc: "5초마다 자동 터치", condition: "한 대학교 10,000번 달성" },
-            { id: "crown", emoji: "👑", name: "터치의 신", grade: "전설", desc: "피버 발동 확률 +5%", condition: "총합 100,000번 달성" },
-            { id: "gem", emoji: "💎", name: "다이아 손", grade: "전설", desc: "피버 지속시간 +5초", condition: "총합 1,000,000번 달성" },
-            { id: "galaxy", emoji: "🌌", name: "우주손", grade: "전설", desc: "피버 배수 x5로 증가", condition: "총합 10,000,000번 달성" },
-            { id: "legend", emoji: "⭐", name: "전설의 손", grade: "전설", desc: "모든 능력 중첩 적용", condition: "총합 100,000,000번 달성" },
+            { id: "sprout",   emoji: "🌱", name: "새싹의 손",      grade: "일반", desc: "10터치당 +1 자동 추가",    condition: "총합 10번 달성",           hidden: false },
+            { id: "lightning",emoji: "⚡", name: "번개손",          grade: "일반", desc: "피버 발동 확률 +2%",      condition: "총합 100번 달성",          hidden: false },
+            { id: "fire",     emoji: "🔥", name: "불꽃 의지",       grade: "희귀", desc: "피버 지속시간 +2초",      condition: "총합 1,000번 달성",        hidden: false },
+            { id: "focus",    emoji: "💫", name: "집중력",           grade: "희귀", desc: "피버 배수 x3으로 증가",   condition: "총합 5,000번 달성",        hidden: false },
+            { id: "robot",    emoji: "🤖", name: "자동손",           grade: "희귀", desc: "5초마다 자동 터치",       condition: "총합 10,000번 달성",       hidden: false },
+            { id: "crown",    emoji: "👑", name: "터치의 신",        grade: "전설", desc: "피버 발동 확률 +5%",      condition: "총합 25,000번 달성",       hidden: false },
+            { id: "gem",      emoji: "💎", name: "다이아 손",        grade: "전설", desc: "피버 지속시간 +5초",      condition: "총합 50,000번 달성",       hidden: false },
+            { id: "galaxy",   emoji: "🌌", name: "우주손",           grade: "전설", desc: "피버 배수 x5로 증가",     condition: "총합 75,000번 달성",       hidden: false },
+            { id: "legend",   emoji: "⭐", name: "전설의 손",        grade: "전설", desc: "모든 능력 중첩 적용",     condition: "총합 100,000번 달성",      hidden: false },
+            { id: "explorer", emoji: "🗺️", name: "대학 탐험가",     grade: "희귀", desc: "대학 변경 시 첫 10번 2배",condition: "모든 대학교 1번씩 터치",   hidden: true  },
+            { id: "school",   emoji: "🏫", name: "학교의 수호자",    grade: "희귀", desc: "피버 발동 확률 +3%",      condition: "???",                      hidden: true  },
+            { id: "compass",  emoji: "🧭", name: "탐험가의 나침반",  grade: "일반", desc: "피버 지속시간 +1초",      condition: "???",                      hidden: true  },
+            { id: "luckycat", emoji: "🐱", name: "럭키캣",           grade: "희귀", desc: "랜덤 보너스 터치 +3",     condition: "???",                      hidden: true  },
+            { id: "luckydог", emoji: "🐶", name: "행운의 강아지",    grade: "희귀", desc: "피버 배수 +0.5",          condition: "???",                      hidden: true  },
         ];
 
         // 아이템 능력 계산
@@ -516,22 +538,27 @@
                 autoTouch: false,
                 bonusTouch: false,
                 explorerBonus: false,
+                luckyBonus: false,
             };
             for (const slotId of equippedSlots) {
                 if (!slotId) continue;
                 if (slotId === "lightning") stats.feverChanceBonus += 0.02;
                 if (slotId === "fire") stats.feverDurationBonus += 2000;
-                if (slotId === "focus") stats.feverMultiplier = 3;
+                if (slotId === "focus") stats.feverMultiplier = Math.max(stats.feverMultiplier, 3);
                 if (slotId === "robot") stats.autoTouch = true;
                 if (slotId === "sprout") stats.bonusTouch = true;
                 if (slotId === "crown") stats.feverChanceBonus += 0.05;
                 if (slotId === "gem") stats.feverDurationBonus += 5000;
-                if (slotId === "galaxy") stats.feverMultiplier = 5;
+                if (slotId === "galaxy") stats.feverMultiplier = Math.max(stats.feverMultiplier, 5);
                 if (slotId === "explorer") stats.explorerBonus = true;
+                if (slotId === "school") stats.feverChanceBonus += 0.03;
+                if (slotId === "compass") stats.feverDurationBonus += 1000;
+                if (slotId === "luckycat") stats.luckyBonus = true;
+                if (slotId === "luckydog") stats.feverMultiplier += 0.5;
                 if (slotId === "legend") {
                     stats.feverChanceBonus += 0.07;
                     stats.feverDurationBonus += 7000;
-                    stats.feverMultiplier = 5;
+                    stats.feverMultiplier = Math.max(stats.feverMultiplier, 5);
                     stats.autoTouch = true;
                     stats.bonusTouch = true;
                     stats.explorerBonus = true;
@@ -847,6 +874,11 @@
             localStorage.setItem("soundVolume", soundVolume);
         }
 
+        function updateMuteIcon() {
+            const slash = document.getElementById("mute-slash");
+            if (slash) slash.style.display = soundVolume === 0 ? "flex" : "none";
+        }
+
         function toggleMute() {
             if (soundVolume > 0) {
                 prevVolume = soundVolume;
@@ -857,6 +889,7 @@
                 document.getElementById("volume-slider").value = prevVolume;
             }
             localStorage.setItem("soundVolume", soundVolume);
+            updateMuteIcon();
         }
 
         function renderSoundList() {
@@ -924,6 +957,7 @@
             if (savedVol !== null) {
                 soundVolume = parseFloat(savedVol);
             }
+            updateMuteIcon();
             const savedNormal = localStorage.getItem("normalSound");
             const savedFever = localStorage.getItem("feverSound");
             if (savedNormal) selectedNormalSound = savedNormal;
@@ -985,6 +1019,7 @@
             checkItemUnlock();
             renderInventory();
             loadRanking();
+            startPetSpawner();
         }
 
         document.getElementById("university-select").addEventListener("change", function() {
@@ -1036,10 +1071,22 @@
             document.getElementById("my-count").textContent = myCount;
             document.getElementById("total-count").textContent = totalCount;
 
-            // 새싹의 손 - 10터치당 +1
+            // 새싹의 손 - 10터치당 +1 (피버 적용)
+            let bonusPoint = 0;
             if (stats.bonusTouch && totalCount % 10 === 0) {
-                totalCount += 1;
-                uniCountsLocal[selectedUniversity] += 1;
+                bonusPoint = feverMult;
+                totalCount += bonusPoint;
+                uniCountsLocal[selectedUniversity] += bonusPoint;
+                document.getElementById("total-count").textContent = totalCount;
+                document.getElementById("my-count").textContent = uniCountsLocal[selectedUniversity];
+            }
+
+            // 럭키캣 - 랜덤 보너스 터치 +3
+            let luckyPoint = 0;
+            if (stats.luckyBonus && Math.random() < 0.1) {
+                luckyPoint = 3 * feverMult;
+                totalCount += luckyPoint;
+                uniCountsLocal[selectedUniversity] += luckyPoint;
                 document.getElementById("total-count").textContent = totalCount;
                 document.getElementById("my-count").textContent = uniCountsLocal[selectedUniversity];
             }
@@ -1054,7 +1101,7 @@
             await fetch("/touch", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-                body: JSON.stringify({ university: selectedUniversity, point: point })
+                body: JSON.stringify({ university: selectedUniversity, point: point + bonusPoint + luckyPoint })
             });
 
             // 피버 발동
@@ -1121,29 +1168,36 @@
                     }
                 }
 
-            function checkItemUnlock() {
+        function checkItemUnlock() {
             for (const item of ITEMS) {
                 if (myItems.find(i => i.id === item.id)) continue;
-
                 let unlocked = false;
-
-                if (item.id === "sprout" && totalCount >= 10) unlocked = true;
+                if (item.id === "sprout"    && totalCount >= 10) unlocked = true;
                 if (item.id === "lightning" && totalCount >= 100) unlocked = true;
-                if (item.id === "fire" && totalCount >= 1000) unlocked = true;
-                if (item.id === "focus" && totalCount >= 10000) unlocked = true;
-                if (item.id === "crown" && totalCount >= 100000) unlocked = true;
-                if (item.id === "gem" && totalCount >= 1000000) unlocked = true;
-                if (item.id === "galaxy" && totalCount >= 10000000) unlocked = true;
-                if (item.id === "legend" && totalCount >= 100000000) unlocked = true;
-                if (item.id === "robot" && Object.values(uniCountsLocal).some(v => v >= 10000)) unlocked = true;
-                if (item.id === "explorer" && ALL_UNIS.every(u => visitedUnis.has(u))) unlocked = true;
-
+                if (item.id === "fire"      && totalCount >= 1000) unlocked = true;
+                if (item.id === "focus"     && totalCount >= 5000) unlocked = true;
+                if (item.id === "robot"     && totalCount >= 10000) unlocked = true;
+                if (item.id === "crown"     && totalCount >= 25000) unlocked = true;
+                if (item.id === "gem"       && totalCount >= 50000) unlocked = true;
+                if (item.id === "galaxy"    && totalCount >= 75000) unlocked = true;
+                if (item.id === "legend"    && totalCount >= 100000) unlocked = true;
+                if (item.id === "explorer"  && ALL_UNIS.every(u => visitedUnis.has(u))) unlocked = true;
                 if (unlocked) {
                     myItems.push(item);
-                    showPopup(item.emoji, item.name + " 획득!", item.desc + "\n[" + item.condition + "]");
+                    showPopup(item.emoji, item.name + " 획득!", item.desc);
                     renderPanel();
                 }
             }
+        }
+
+        function unlockSpecialItem(id) {
+            if (myItems.find(i => i.id === id)) return;
+            const item = ITEMS.find(i => i.id === id);
+            if (!item) return;
+            myItems.push(item);
+            showPopup(item.emoji, item.name + " 획득!", item.desc);
+            renderPanel();
+            saveUserData();
         }
 
         async function saveUserData() {
@@ -1165,12 +1219,54 @@
             // 구 버전 호환용 - 빈 함수
         }
 
+        let menuOpenedOnce = false;
+
         function togglePanel() {
             const panel = document.getElementById("item-panel");
             const overlay = document.getElementById("panel-overlay");
             panel.classList.toggle("open");
             overlay.classList.toggle("show");
             renderPanel();
+            // 삼선 처음 누르면 나침반 획득
+            if (!menuOpenedOnce) {
+                menuOpenedOnce = true;
+                setTimeout(() => unlockSpecialItem("compass"), 500);
+            }
+        }
+
+        function onTitleClick() {
+            unlockSpecialItem("school");
+        }
+
+        // ── 동물 등장 ──
+        let petTimer = null;
+
+        function startPetSpawner() {
+            function spawnPet() {
+                const delay = 30000 + Math.random() * 60000; // 30~90초 랜덤
+                petTimer = setTimeout(() => {
+                    showPet();
+                    spawnPet();
+                }, delay);
+            }
+            spawnPet();
+        }
+
+        function showPet() {
+            const pet = Math.random() < 0.5 ? "🐱" : "🐶";
+            const itemId = pet === "🐱" ? "luckycat" : "luckydog";
+            const el = document.createElement("div");
+            el.className = "pet-spawn";
+            el.textContent = pet;
+            el.style.left = (10 + Math.random() * 70) + "vw";
+            el.style.top = (20 + Math.random() * 50) + "vh";
+            el.onclick = () => {
+                unlockSpecialItem(itemId);
+                el.remove();
+            };
+            document.body.appendChild(el);
+            // 10초 후 사라짐
+            setTimeout(() => el.remove(), 10000);
         }
 
         function renderPanel() {
@@ -1207,12 +1303,13 @@
                 const equippedCount = equippedSlots.filter(s => s === item.id).length;
                 const card = document.createElement("div");
                 card.className = "item-card" + (owned ? "" : " locked");
+                const conditionText = owned ? "✅ 보유" : (item.hidden ? "🔒 ???" : "🔒 " + item.condition);
                 card.innerHTML = `
                     <div class="item-emoji">${item.emoji}</div>
                     <div class="item-info">
                         <div class="item-name">${item.name} ${equippedCount > 0 ? "⚙️x" + equippedCount : ""}</div>
                         <div class="item-desc">${item.desc}</div>
-                        <div class="item-desc" style="color:#ffb3b3">${owned ? "✅ 보유" : "🔒 " + item.condition}</div>
+                        <div class="item-desc" style="color:#ffb3b3">${conditionText}</div>
                         <span class="item-grade grade-${item.grade}">${item.grade}</span>
                     </div>
                     ${owned ? `<button class="item-equip-btn" onclick="equipItem('${item.id}')">장착</button>` : ""}
@@ -1224,6 +1321,11 @@
         function equipItem(itemId) {
             if (selectedSlotIndex === null) {
                 alert("먼저 슬롯을 선택해주세요!");
+                return;
+            }
+            // 같은 아이템 중복 장착 방지
+            if (equippedSlots.some((s, i) => s === itemId && i !== selectedSlotIndex)) {
+                alert("같은 아이템은 중복 장착할 수 없어요!");
                 return;
             }
             equippedSlots[selectedSlotIndex] = itemId;
